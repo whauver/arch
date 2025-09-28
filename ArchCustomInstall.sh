@@ -484,9 +484,10 @@ echo "1) None (minimal install)"
 echo "2) GNOME (modern, user-friendly) [default]"
 echo "3) KDE Plasma (feature-rich, customizable)"
 echo "4) XFCE (lightweight, traditional)"
-echo "5) i3 (tiling window manager)"
-echo "6) Sway (Wayland tiling window manager)"
-read -p "Choose desktop environment [1-6] (default: 2): " DE_CHOICE
+echo "5) Cinnamon (traditional, elegant)"
+echo "6) i3 (tiling window manager)"
+echo "7) Sway (Wayland tiling window manager)"
+read -p "Choose desktop environment [1-7] (default: 2): " DE_CHOICE
 
 case $DE_CHOICE in
     1)
@@ -503,11 +504,16 @@ case $DE_CHOICE in
         systemctl enable lightdm
         ;;
     5)
+        print_info "Installing Cinnamon..."
+        pacman -S --noconfirm xorg cinnamon lightdm lightdm-gtk-greeter
+        systemctl enable lightdm
+        ;;
+    6)
         print_info "Installing i3..."
         pacman -S --noconfirm xorg i3-wm i3status i3lock dmenu lightdm lightdm-gtk-greeter alacritty
         systemctl enable lightdm
         ;;
-    6)
+    7)
         print_info "Installing Sway..."
         pacman -S --noconfirm sway swaylock swayidle waybar dmenu alacritty
         ;;
