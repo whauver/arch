@@ -412,7 +412,7 @@ done
 
 # Install essential packages
 print_step "Installing essential packages..."
-PACKAGES="grub networkmanager network-manager-applet wireless_tools wpa_supplicant dialog os-prober mtools dosfstools linux-headers bluez bluez-utils cups xdg-utils xdg-user-dirs git vim nano wget curl htop"
+PACKAGES="grub networkmanager network-manager-applet wireless_tools wpa_supplicant dialog os-prober mtools dosfstools linux-headers bluez bluez-utils cups xdg-utils xdg-user-dirs git vim nano wget curl htop open-vm-tools"
 
 if $UEFI_MODE; then
     PACKAGES="$PACKAGES efibootmgr"
@@ -440,6 +440,8 @@ print_step "Enabling services..."
 systemctl enable NetworkManager
 systemctl enable bluetooth
 systemctl enable cups
+systemctl enable vmtoolsd
+systemctl enable vmware-vmblock-fuse
 
 # Install bootloader
 print_step "Installing bootloader..."
