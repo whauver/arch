@@ -123,7 +123,7 @@ fi
 # Encryption option
 echo ""
 print_step "Disk Encryption"
-echo "1) No encryption (faster, less secure)"
+echo "1) No encryption (faster, less secure) [default]"
 echo "2) Full disk encryption with LUKS (recommended for laptops)"
 read -p "Choose option [1-2]: " ENCRYPT_CHOICE
 
@@ -131,6 +131,8 @@ ENCRYPT=false
 if [[ "$ENCRYPT_CHOICE" == "2" ]]; then
     ENCRYPT=true
     print_info "Full disk encryption will be configured"
+else
+    print_info "No encryption will be used"
 fi
 
 # Filesystem selection
@@ -139,7 +141,7 @@ print_step "Filesystem Selection"
 echo "1) ext4 (stable, default)"
 echo "2) btrfs (modern, snapshots)"
 echo "3) xfs (high performance)"
-read -p "Choose filesystem [1-3]: " FS_CHOICE
+read -p "Choose filesystem [1-3] (default: 1): " FS_CHOICE
 
 case $FS_CHOICE in
     2) FILESYSTEM="btrfs" ;;
@@ -157,11 +159,11 @@ RECOMMENDED_SWAP=$((TOTAL_RAM < 8 ? TOTAL_RAM * 2 : TOTAL_RAM))
 
 echo "1) Swap partition (${RECOMMENDED_SWAP}GB recommended)"
 echo "2) Swap file (flexible size)"
-echo "3) No swap"
-read -p "Choose swap option [1-3]: " SWAP_CHOICE
+echo "3) No swap [default]"
+read -p "Choose swap option [1-3] (default: 3): " SWAP_CHOICE
 
 case $SWAP_CHOICE in
-    1) 
+    1)
         read -p "Enter swap size in GB [$RECOMMENDED_SWAP]: " SWAP_SIZE
         SWAP_SIZE=${SWAP_SIZE:-$RECOMMENDED_SWAP}
         SWAP_TYPE="partition"
@@ -171,7 +173,7 @@ case $SWAP_CHOICE in
         SWAP_SIZE=${SWAP_SIZE:-$RECOMMENDED_SWAP}
         SWAP_TYPE="file"
         ;;
-    3)
+    *)
         SWAP_TYPE="none"
         ;;
 esac
@@ -306,16 +308,6 @@ if [[ "$SWAP_TYPE" == "file" ]]; then
     swapon /mnt/swapfile
 fi
 
-# Select mirrors
-print_step "Optimizing package mirrors..."
-read -p "Enter your country code for mirrors (e.g., US, GB, DE) or press Enter to skip: " COUNTRY
-if [[ -n "$COUNTRY" ]]; then
-    if command -v reflector &> /dev/null; then
-        reflector --country "$COUNTRY" --age 12 --protocol https --sort rate --save /etc/pacman.d/mirrorlist
-    else
-        print_warning "Reflector not available, using default mirrors"
-    fi
-fi
 
 # Install base system
 print_step "Installing base system..."
@@ -371,7 +363,8 @@ echo "Common timezones:"
 echo "  America/New_York    America/Chicago    America/Denver    America/Los_Angeles"
 echo "  Europe/London       Europe/Paris       Europe/Berlin     Europe/Rome"
 echo "  Asia/Tokyo          Asia/Shanghai      Asia/Kolkata      Australia/Sydney"
-read -p "Enter timezone: " TIMEZONE
+read -p "Enter timezone (default: America/New_York): " TIMEZONE
+TIMEZONE=${TIMEZONE:-America/New_York}
 ln -sf "/usr/share/zoneinfo/$TIMEZONE" /etc/localtime
 hwclock --systohc
 
@@ -386,7 +379,7 @@ locale-gen
 echo "LANG=en_US.UTF-8" > /etc/locale.conf
 
 # Keyboard layout
-read -p "Set console keyboard layout (e.g., us, de, fr) or press Enter for US: " KEYMAP
+read -p "Set console keyboard layout (e.g., us, de, fr) (default: us): " KEYMAP
 if [[ -n "$KEYMAP" ]]; then
     echo "KEYMAP=$KEYMAP" > /etc/vconsole.conf
 fi
@@ -394,7 +387,8 @@ fi
 # Network configuration
 print_step "Configuring network..."
 while true; do
-    read -p "Enter hostname: " HOSTNAME
+    read -p "Enter hostname (default: vmw-arch): " HOSTNAME
+    HOSTNAME=${HOSTNAME:-vmw-arch}
     if [[ "$HOSTNAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]$ ]] || [[ "$HOSTNAME" =~ ^[a-zA-Z0-9]$ ]]; then
         break
     else
@@ -466,7 +460,8 @@ grub-mkconfig -o /boot/grub/grub.cfg
 # Create user
 print_step "Creating user account..."
 while true; do
-    read -p "Enter username: " USERNAME
+    read -p "Enter username (default: bill): " USERNAME
+    USERNAME=${USERNAME:-bill}
     if [[ "$USERNAME" =~ ^[a-z][a-z0-9_-]*$ ]]; then
         break
     else
@@ -486,18 +481,16 @@ sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
 # Desktop environment
 print_step "Desktop Environment Installation"
 echo "1) None (minimal install)"
-echo "2) GNOME (modern, user-friendly)"
+echo "2) GNOME (modern, user-friendly) [default]"
 echo "3) KDE Plasma (feature-rich, customizable)"
 echo "4) XFCE (lightweight, traditional)"
 echo "5) i3 (tiling window manager)"
 echo "6) Sway (Wayland tiling window manager)"
-read -p "Choose desktop environment [1-6]: " DE_CHOICE
+read -p "Choose desktop environment [1-6] (default: 2): " DE_CHOICE
 
 case $DE_CHOICE in
-    2)
-        print_info "Installing GNOME..."
-        pacman -S --noconfirm xorg gnome gnome-extra gdm
-        systemctl enable gdm
+    1)
+        print_info "Minimal installation selected"
         ;;
     3)
         print_info "Installing KDE Plasma..."
@@ -519,7 +512,9 @@ case $DE_CHOICE in
         pacman -S --noconfirm sway swaylock swayidle waybar dmenu alacritty
         ;;
     *)
-        print_info "Minimal installation selected"
+        print_info "Installing GNOME..."
+        pacman -S --noconfirm xorg gnome gnome-extra gdm
+        systemctl enable gdm
         ;;
 esac
 
@@ -529,7 +524,7 @@ echo "Select additional packages to install:"
 echo "1) Development tools (gcc, make, cmake, etc.)"
 echo "2) Media packages (vlc, gimp, etc.)"
 echo "3) Office suite (libreoffice)"
-echo "4) Gaming packages (steam, lutris)"
+echo "4) Gaming packages (lutris)"
 echo "5) All of the above"
 echo "6) None"
 read -p "Choose option [1-6]: " EXTRA_CHOICE
